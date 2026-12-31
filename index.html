@@ -50,7 +50,7 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
 <nav class="tabs">
   <button type="button" data-panel="chatPanel" class="active">💬 Chat</button>
   <button type="button" data-panel="toolsPanel">🎬 PromptDrama</button>
-  <button type="button" data-panel="projectsPanel">🚀 Proyek</button>
+  <button type="button" data-panel="videoPanel">🎥 Render Video</button><button type="button" data-panel="projectsPanel">🚀 Proyek</button>
 </nav>
 <div id="chatPanel">
 <div class="quick" id="agents">
@@ -75,6 +75,17 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
 </div>
 <section class="panel" id="toolsPanel">
   <iframe title="PromptDrama" src="https://pranatahaeril-max.github.io/promptdrama/"></iframe>
+</section>
+<section class="panel" id="videoPanel">
+  <div class="card"><h2>🎥 Render Video di HP</h2>
+  <p>Pilih beberapa foto untuk dijadikan video vertikal 9:16 dengan judul besar. Render berjalan langsung di HP, tanpa API key dan tanpa kredit.</p>
+  <label>Foto-foto</label><input id="renderPhotos" type="file" accept="image/*" multiple>
+  <label>Judul video</label><input id="renderTitle" type="text" placeholder="Contoh: Sejarah Desa Bayan">
+  <label>Detik per foto</label><select id="renderSeconds"><option>3</option><option selected>5</option><option>7</option><option>10</option></select>
+  <p><button id="renderBtn" type="button">Render Video</button></p>
+  <p id="renderStatus" class="note"></p>
+  <canvas id="renderCanvas" width="720" height="1280" style="width:100%;max-width:360px;border-radius:14px;background:#000"></canvas>
+  <p><a id="renderDownload" style="display:none" download="cloud-muse-video.webm">⬇️ Download hasil video</a></p></div>
 </section>
 <section class="panel" id="projectsPanel">
   <div class="card"><h2>🎬 PromptDrama</h2><p>Aplikasi pembuat prompt drama lengkap dengan sudut kamera dan kualitas iPhone mewah.</p><a href="https://pranatahaeril-max.github.io/promptdrama/" target="_blank" rel="noopener">Buka PromptDrama</a></div>
@@ -182,7 +193,51 @@ document.querySelectorAll('.tabs button').forEach(btn=>btn.onclick=()=>{
   $('chatPanel').style.display=btn.dataset.panel==='chatPanel'?'flex':'none';
   $('toolsPanel').classList.toggle('show',btn.dataset.panel==='toolsPanel');
   $('projectsPanel').classList.toggle('show',btn.dataset.panel==='projectsPanel');
+  $('videoPanel').classList.toggle('show',btn.dataset.panel==='videoPanel');
 });
+
+$('renderBtn').onclick=async()=>{
+  const files=[...$('renderPhotos').files];
+  if(!files.length){$('renderStatus').textContent='Pilih foto dulu sayang.';return;}
+  const canvas=$('renderCanvas'),ctx=canvas.getContext('2d');
+  const imgs=[];
+  for(const f of files){const img=new Image();img.src=URL.createObjectURL(f);await img.decode();imgs.push(img);}
+  const stream=canvas.captureStream(30);
+  const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+  const chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+  const done=new Promise(r=>rec.onstop=r);
+  rec.start();
+  const secs=Number($('renderSeconds').value),title=$('renderTitle').value.trim();
+  for(let i=0;i<imgs.length;i++){
+    $('renderStatus').textContent=`Merender foto ${i+1} dari ${imgs.length}... jangan tutup aplikasi.`;
+    const start=performance.now();
+    await new Promise(resolve=>{
+      const draw=now=>{
+        const t=Math.min(1,(now-start)/(secs*1000)),img=imgs[i];
+        const scale=Math.max(720/img.width,1280/img.height)*(1+t*0.08);
+        const w=img.width*scale,h=img.height*scale;
+        ctx.fillStyle='#000';ctx.fillRect(0,0,720,1280);
+        ctx.drawImage(img,(720-w)/2,(1280-h)/2,w,h);
+        if(title){
+          ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,1010,720,210);
+          ctx.fillStyle='#fff';ctx.font='bold 52px Arial';ctx.textAlign='center';
+          const words=title.split(' ');let lines=[],line='';
+          for(const word of words){if((line+' '+word).length>24){lines.push(line);line=word;}else line=(line+' '+word).trim();}
+          if(line)lines.push(line);
+          lines.slice(0,3).forEach((l,j)=>ctx.fillText(l,360,1085+j*58));
+        }
+        if(t<1)requestAnimationFrame(draw);else resolve();
+      };
+      requestAnimationFrame(draw);
+    });
+  }
+  rec.stop();await done;
+  const url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+  const a=$('renderDownload');a.href=url;a.style.display='inline-block';
+  $('renderStatus').textContent='Selesai sayang. Ketuk Download hasil video.';
+};
+
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.add('show');});
 $('installBtn').onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').classList.remove('show');};
