@@ -153,8 +153,8 @@ function addMsg(text,who='ai',save=true){
 }
 if(history.length){history.forEach(m=>addMsg(m.parts[0].text,m.role==='user'?'user':'ai',false));}
 else{addMsg('Halo sayang, aku Cloud Muse. Aku bisa bantu buat prompt video, caption, ide Reels, terjemahan, dan cerita drama. Tekan tombol ⚙️ lalu masukkan API key Gemini atau Claude milikmu supaya aku bisa menjawab.');}
-$('settingsBtn').onclick=()=>{$('apiKey').value=localStorage.getItem('cloudMuseKey')||'';$('provider').value=localStorage.getItem('cloudMuseProvider')||'gemini';$('model').value=(localStorage.getItem('cloudMuseModel')||'gemini-3.8-flash').replace('gemini-2.5-flash-lite','gemini-3.5-flash-lite').replace('gemini-2.5-flash','gemini-3.8-flash').replace('gemini-2.5-pro','gemini-3.8-flash');$('settings').showModal();};
-$('saveBtn').onclick=()=>{localStorage.setItem('cloudMuseKey',$('apiKey').value.trim());localStorage.setItem('cloudMuseProvider',$('provider').value);localStorage.setItem('cloudMuseModel',$('model').value);$('settings').close();addMsg('Pengaturan tersimpan. Sekarang tulis pesanmu, aku siap membantu.');};
+$('settingsBtn').onclick=()=>{$('provider').value=localStorage.getItem('cloudMuseProvider')||'gemini';$('apiKey').value=localStorage.getItem('cloudMuseKey_'+$('provider').value)||localStorage.getItem('cloudMuseKey')||'';$('model').value=(localStorage.getItem('cloudMuseModel')||'gemini-3.8-flash').replace('gemini-2.5-flash-lite','gemini-3.5-flash-lite').replace('gemini-2.5-flash','gemini-3.8-flash').replace('gemini-2.5-pro','gemini-3.8-flash');$('settings').showModal();};
+$('saveBtn').onclick=()=>{localStorage.setItem('cloudMuseKey',$('apiKey').value.trim());localStorage.setItem('cloudMuseKey_'+$('provider').value,$('apiKey').value.trim());localStorage.setItem('cloudMuseProvider',$('provider').value);localStorage.setItem('cloudMuseModel',$('model').value);$('settings').close();addMsg('Pengaturan tersimpan. Sekarang tulis pesanmu, aku siap membantu.');};
 $('clearBtn').onclick=()=>{history=[];localStorage.removeItem('cloudMuseHistory');chat.innerHTML='';$('settings').close();addMsg('Chat sudah dibersihkan. Mau buat apa sekarang?');};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{$('input').value=b.dataset.q;$('form').requestSubmit();});
 $('form').onsubmit=async e=>{
@@ -259,7 +259,7 @@ $('renderBtn').onclick=async()=>{
 
 
 $('aiVideoBtn').onclick=async()=>{
-  const key=localStorage.getItem('cloudMuseKey')||'';
+  const key=localStorage.getItem('cloudMuseKey_gemini')||'';
   const prompt=$('aiVideoPrompt').value.trim();
   if(!key){$('aiVideoStatus').textContent='API key Gemini belum tersimpan. Tekan ⚙️ dulu sayang.';return;}
   if(!prompt){$('aiVideoStatus').textContent='Tulis prompt videonya dulu sayang.';return;}
@@ -302,6 +302,7 @@ document.querySelectorAll('.skillBtn').forEach(b=>b.onclick=()=>{
 });
 refreshSkills();
 
+$('provider').onchange=()=>{$('apiKey').value=localStorage.getItem('cloudMuseKey_'+$('provider').value)||'';};
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.add('show');});
 $('installBtn').onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').classList.remove('show');};
