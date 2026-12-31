@@ -50,7 +50,7 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
 <nav class="tabs">
   <button type="button" data-panel="chatPanel" class="active">💬 Chat</button>
   <button type="button" data-panel="toolsPanel">🎬 PromptDrama</button>
-  <button type="button" data-panel="videoPanel">🎥 Render Video</button><button type="button" data-panel="skillsPanel">🧩 Skill</button><button type="button" data-panel="projectsPanel">🚀 Proyek</button>
+  <button type="button" data-panel="videoPanel">🎥 Render Video</button><button type="button" data-panel="skillsPanel">🧩 Skill</button><button type="button" data-panel="projectsPanel">🚀 Proyek</button><button type="button" data-panel="alatPanel">🛠️ Alat</button>
 </nav>
 <div id="chatPanel">
 <div class="quick" id="agents">
@@ -112,6 +112,15 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
   <div class="card"><h2>▶️ Google Play Store</h2><p>Paket PromptDrama sudah siap. Pendaftaran Play Console dan pengujian 12 orang selama 14 hari dilakukan nanti saat siap.</p></div>
 </section>
 
+<section class="panel" id="alatPanel">
+<div class="card"><h2>🎤 Suara ke Teks</h2><p>Bicara, hasilnya masuk ke kotak chat.</p><p><button id="voiceBtn" type="button">Mulai Bicara</button></p><p id="voiceStatus" class="note"></p></div>
+<div class="card"><h2>📝 Generator Naskah Drama</h2><label>Tema cerita</label><input id="scriptTheme" type="text" placeholder="Contoh: Suami ketahuan chat mantan"><label>Jumlah adegan</label><select id="scriptScenes"><option>5</option><option selected>10</option><option>20</option><option>30</option></select><p><button id="scriptBtn" type="button">Buat Naskah + Prompt</button></p><textarea id="scriptOut" rows="12" placeholder="Hasil naskah muncul di sini"></textarea><p><button id="scriptCopy" type="button">Salin Naskah</button></p></div>
+<div class="card"><h2>🖼️ Thumbnail Otomatis</h2><label>Foto</label><input id="thumbPhoto" type="file" accept="image/*"><label>Judul besar</label><input id="thumbTitle" type="text" placeholder="PENGKHIANATAN"><p><button id="thumbBtn" type="button">Buat Thumbnail</button></p><canvas id="thumbCanvas" width="720" height="1280" style="width:100%;max-width:320px;border-radius:14px;background:#000"></canvas><p><a id="thumbDownload" style="display:none" download="thumbnail.jpg">⬇️ Download Thumbnail</a></p></div>
+<div class="card"><h2>✂️ Gabung Video di HP</h2><p>Pilih beberapa video, digabung berurutan jadi WebM vertikal. Suara asli mungkin tidak ikut.</p><input id="mergeVideos" type="file" accept="video/*" multiple><p><button id="mergeBtn" type="button">Gabung Video</button></p><p id="mergeStatus" class="note"></p><p><a id="mergeDownload" style="display:none" download="gabungan-video.webm">⬇️ Download Gabungan</a></p></div>
+<div class="card"><h2>💬 Caption + Hashtag</h2><label>Tema video</label><input id="captionTheme" type="text" placeholder="Contoh: Istri menyapu sambil bergoyang"><p><button id="captionBtn" type="button">Buat Caption</button></p><textarea id="captionOut" rows="6"></textarea><p><button id="captionCopy" type="button">Salin Caption</button></p></div>
+<div class="card"><h2>📅 Jadwal Konten</h2><p>Pengingat upload: 04.30 • 13.49 • 17.30</p><label>Judul konten</label><input id="scheduleTitle" type="text" placeholder="Judul video"><label>Jam</label><input id="scheduleTime" type="time" value="13:49"><p><button id="scheduleBtn" type="button">Simpan Jadwal</button></p><div id="scheduleList"></div></div>
+<div class="card"><h2>📰 Kabar Lombok Kita</h2><p>Artikel sejarah Lombok dan website AdSense.</p><a href="https://kabarlombokkita.blogspot.com/" target="_blank" rel="noopener">Buka Kabar Lombok Kita</a></div>
+</section>
 <dialog id="settings">
   <h2>Pengaturan Cloud Muse</h2>
   <p class="note">Masukkan API key Gemini atau Claude milikmu sendiri. Key hanya disimpan di browser HP ini. Jangan kirim key lewat chat atau screenshot.</p>
@@ -307,6 +316,19 @@ let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.add('show');});
 $('installBtn').onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').classList.remove('show');};
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+</script>
+<script>
+const A=id=>document.getElementById(id);
+A('voiceBtn').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){A('voiceStatus').textContent='Browser ini belum mendukung suara ke teks.';return}const r=new R();r.lang='id-ID';r.onresult=e=>{A('input').value=e.results[0][0].transcript;A('voiceStatus').textContent='Suara masuk ke kotak chat.'};r.onerror=()=>A('voiceStatus').textContent='Suara tidak terbaca, coba lagi.';r.start();A('voiceStatus').textContent='Silakan bicara...'};
+A('scriptBtn').onclick=()=>{const tema=A('scriptTheme').value||'Drama rumah tangga';const n=+A('scriptScenes').value;let out='JUDUL: '+tema.toUpperCase()+'\n\n';const tahap=['Pembuka hook','Masalah mulai','Kecurigaan','Bukti pertama','Pertengkaran','Pihak ketiga muncul','Rahasia terbongkar','Istri menangis','Keputusan besar','Penutup menggantung'];for(let i=1;i<=n;i++){const t=tahap[(i-1)%tahap.length];out+='ADEGAN '+i+' — '+t+'\nDialog: \"Mas, sebenarnya ada apa?\" / \"Sayang, dengarkan aku dulu.\"\nPrompt: Realistic live-action vertical 9:16 video, 10 seconds, premium luxury iPhone camera quality. Indonesian husband and very curvy wife in a very short floral daster above the knee, scene about '+tema+', emotional expression, natural movement, only speaking mouth moves, no subtitles, no text, no watermark.\n\n'}A('scriptOut').value=out};
+A('scriptCopy').onclick=()=>navigator.clipboard.writeText(A('scriptOut').value);
+A('thumbBtn').onclick=()=>{const f=A('thumbPhoto').files[0];const c=A('thumbCanvas'),x=c.getContext('2d');const draw=img=>{x.fillStyle='#000';x.fillRect(0,0,720,1280);if(img){const sc=Math.max(720/img.width,1280/img.height);x.drawImage(img,(720-img.width*sc)/2,(1280-img.height*sc)/2,img.width*sc,img.height*sc)}x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,980,720,300);x.fillStyle='#fff';x.textAlign='center';x.font='bold 72px Arial';const words=(A('thumbTitle').value||'DRAMA RUMAH TANGGA').toUpperCase().split(' ');let line='',y=1070;words.forEach(w=>{if((line+' '+w).length>14){x.fillText(line,360,y);y+=82;line=w}else line=(line+' '+w).trim()});x.fillText(line,360,y);const a=A('thumbDownload');a.href=c.toDataURL('image/jpeg',.9);a.style.display='inline'};if(f){const img=new Image();img.onload=()=>draw(img);img.src=URL.createObjectURL(f)}else draw(null)};
+A('mergeBtn').onclick=async()=>{const files=[...A('mergeVideos').files];if(!files.length){A('mergeStatus').textContent='Pilih video dulu.';return}const c=document.createElement('canvas');c.width=720;c.height=1280;const x=c.getContext('2d');const stream=c.captureStream(30);const rec=new MediaRecorder(stream,{mimeType:'video/webm'});const chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{const a=A('mergeDownload');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.style.display='inline';A('mergeStatus').textContent='Selesai digabung.'};rec.start();for(const f of files){A('mergeStatus').textContent='Menggabung '+f.name;await new Promise(done=>{const v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=true;v.playsInline=true;v.onended=done;v.onloadeddata=()=>{v.play();const draw=()=>{if(v.ended)return;x.fillStyle='#000';x.fillRect(0,0,720,1280);const sc=Math.max(720/v.videoWidth,1280/v.videoHeight);x.drawImage(v,(720-v.videoWidth*sc)/2,(1280-v.videoHeight*sc)/2,v.videoWidth*sc,v.videoHeight*sc);requestAnimationFrame(draw)};draw()}})}rec.stop()};
+A('captionBtn').onclick=()=>{const t=A('captionTheme').value||'Drama rumah tangga';A('captionOut').value=t+' 😱\nMenurut kalian, siapa yang salah? Tulis di komentar ya!\n\n#DramaRumahTangga #SuamiIstri #ReelsIndonesia #CeritaDrama #FYP'};
+A('captionCopy').onclick=()=>navigator.clipboard.writeText(A('captionOut').value);
+function showSchedule(){const list=JSON.parse(localStorage.getItem('anakLombokSchedule')||'[]');A('scheduleList').innerHTML=list.map((s,i)=>'<p>📌 '+s.time+' — '+s.title+'</p>').join('')||'<p class="note">Belum ada jadwal.</p>'}
+A('scheduleBtn').onclick=()=>{const list=JSON.parse(localStorage.getItem('anakLombokSchedule')||'[]');list.push({title:A('scheduleTitle').value||'Upload video',time:A('scheduleTime').value});localStorage.setItem('anakLombokSchedule',JSON.stringify(list));showSchedule();if('Notification' in window)Notification.requestPermission()};
+showSchedule();
 </script>
 </body>
 </html>
