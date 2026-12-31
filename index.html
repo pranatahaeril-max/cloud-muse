@@ -103,7 +103,7 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
 <script>
 const $=id=>document.getElementById(id);
 const chat=$('chat');
-let history=JSON.parse(localStorage.getItem('cloudMuseHistory')||'[]');
+let history=JSON.parse(localStorage.getItem('cloudMuseHistory')||'[]').filter(m=>m&&m.parts&&typeof m.parts[0]?.text==='string'&&m.parts[0].text!=='undefined');
 const agents={
  acip:{name:'Acip Robot',prompt:'Kamu Acip Robot, asisten AI ramah untuk kreator Indonesia. Bantu semua kebutuhan pengguna dengan jawaban jelas dan siap pakai.'},
  prompt:{name:'Prompt Master',prompt:'Kamu Prompt Master. Fokus membuat prompt video AI lengkap: prompt bahasa Inggris siap salin, artinya, dialog, sudut kamera, kualitas kamera mewah, caption, judul thumbnail, dan prompt negatif. Satu prompt untuk satu adegan sekitar 10 detik.'},
