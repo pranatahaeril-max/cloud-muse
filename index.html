@@ -86,6 +86,15 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
   <p id="renderStatus" class="note"></p>
   <canvas id="renderCanvas" width="720" height="1280" style="width:100%;max-width:360px;border-radius:14px;background:#000"></canvas>
   <p><a id="renderDownload" style="display:none" download="cloud-muse-video.webm">⬇️ Download hasil video</a></p></div>
+<div class="card"><h2>🤖 Buat Video AI Gemini</h2>
+  <p>Memakai API key Gemini yang tersimpan di Pengaturan. Model video Gemini bisa berbayar per detik dan butuh billing aktif. Jangan ketuk berkali-kali.</p>
+  <label>Prompt video</label><textarea id="aiVideoPrompt" rows="5" placeholder="Contoh: Realistic vertical video, Indonesian woman sweeping terrace..."></textarea>
+  <label>Durasi</label><select id="aiVideoDuration"><option value="3s">3 detik — paling hemat</option><option value="5s" selected>5 detik</option><option value="10s">10 detik</option></select>
+  <label>Resolusi</label><select id="aiVideoResolution"><option value="360p">360p — paling hemat</option><option value="720p" selected>720p</option></select>
+  <p><button id="aiVideoBtn" type="button">Buat Video AI</button></p>
+  <p id="aiVideoStatus" class="note"></p>
+  <video id="aiVideoPreview" controls playsinline style="display:none;width:100%;max-width:360px;border-radius:14px;background:#000"></video>
+  <p><a id="aiVideoDownload" style="display:none" download="cloud-muse-ai-video.mp4">⬇️ Download video AI</a></p></div>
 </section>
 <section class="panel" id="projectsPanel">
   <div class="card"><h2>🎬 PromptDrama</h2><p>Aplikasi pembuat prompt drama lengkap dengan sudut kamera dan kualitas iPhone mewah.</p><a href="https://pranatahaeril-max.github.io/promptdrama/" target="_blank" rel="noopener">Buka PromptDrama</a></div>
@@ -236,6 +245,33 @@ $('renderBtn').onclick=async()=>{
   const url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
   const a=$('renderDownload');a.href=url;a.style.display='inline-block';
   $('renderStatus').textContent='Selesai sayang. Ketuk Download hasil video.';
+};
+
+
+$('aiVideoBtn').onclick=async()=>{
+  const key=localStorage.getItem('cloudMuseKey')||'';
+  const prompt=$('aiVideoPrompt').value.trim();
+  if(!key){$('aiVideoStatus').textContent='API key Gemini belum tersimpan. Tekan ⚙️ dulu sayang.';return;}
+  if(!prompt){$('aiVideoStatus').textContent='Tulis prompt videonya dulu sayang.';return;}
+  $('aiVideoBtn').disabled=true;
+  $('aiVideoStatus').textContent='Sedang membuat video AI... tunggu, jangan ketuk lagi.';
+  try{
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions?key='+encodeURIComponent(key),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'gemini-omni-1.2-flash',input:prompt,response_format:{type:'video',aspect_ratio:'9:16',duration:$('aiVideoDuration').value,resolution:$('aiVideoResolution').value}})
+    });
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error?.message||'Gemini menolak permintaan video.');
+    let video=null;
+    for(const step of data.steps||[])for(const c of step.content||[])if(c.type==='video'&&c.data)video=c;
+    if(!video)throw new Error('Video tidak ditemukan di jawaban Gemini.');
+    const bytes=Uint8Array.from(atob(video.data),c=>c.charCodeAt(0));
+    const url=URL.createObjectURL(new Blob([bytes],{type:video.mime_type||'video/mp4'}));
+    const v=$('aiVideoPreview');v.src=url;v.style.display='block';
+    const a=$('aiVideoDownload');a.href=url;a.style.display='inline-block';
+    $('aiVideoStatus').textContent='Video AI selesai sayang. Ketuk play atau download.';
+  }catch(err){$('aiVideoStatus').textContent='Belum bisa membuat video: '+err.message;}
+  $('aiVideoBtn').disabled=false;
 };
 
 let installPrompt=null;
