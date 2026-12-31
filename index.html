@@ -90,9 +90,9 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
   <input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini">
   <label for="model">Model AI</label>
   <select id="model">
-    <option value="gemini-2.5-flash">Gemini 2.5 Flash — cepat</option>
-    <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite — hemat</option>
-    <option value="gemini-2.5-pro">Gemini 2.5 Pro — pintar</option><option value="claude-sonnet-4-5">Claude Sonnet 4.5</option><option value="claude-haiku-4-5">Claude Haiku 4.5 — hemat</option>
+    <option value="gemini-3.8-flash">Gemini 3.8 Flash — cepat</option>
+    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — hemat</option>
+    <option value="gemini-3.8-flash">Gemini 3.8 Flash — pintar</option><option value="claude-sonnet-4-5">Claude Sonnet 4.5</option><option value="claude-haiku-4-5">Claude Haiku 4.5 — hemat</option>
   </select>
   <div class="row">
     <button class="ghost" id="clearBtn" type="button">Hapus chat</button>
@@ -124,7 +124,7 @@ function addMsg(text,who='ai',save=true){
 }
 if(history.length){history.forEach(m=>addMsg(m.parts[0].text,m.role==='user'?'user':'ai',false));}
 else{addMsg('Halo sayang, aku Cloud Muse. Aku bisa bantu buat prompt video, caption, ide Reels, terjemahan, dan cerita drama. Tekan tombol ⚙️ lalu masukkan API key Gemini atau Claude milikmu supaya aku bisa menjawab.');}
-$('settingsBtn').onclick=()=>{$('apiKey').value=localStorage.getItem('cloudMuseKey')||'';$('provider').value=localStorage.getItem('cloudMuseProvider')||'gemini';$('model').value=localStorage.getItem('cloudMuseModel')||'gemini-2.5-flash';$('settings').showModal();};
+$('settingsBtn').onclick=()=>{$('apiKey').value=localStorage.getItem('cloudMuseKey')||'';$('provider').value=localStorage.getItem('cloudMuseProvider')||'gemini';$('model').value=(localStorage.getItem('cloudMuseModel')||'gemini-3.8-flash').replace('gemini-2.5-flash-lite','gemini-3.5-flash-lite').replace('gemini-2.5-flash','gemini-3.8-flash').replace('gemini-2.5-pro','gemini-3.8-flash');$('settings').showModal();};
 $('saveBtn').onclick=()=>{localStorage.setItem('cloudMuseKey',$('apiKey').value.trim());localStorage.setItem('cloudMuseProvider',$('provider').value);localStorage.setItem('cloudMuseModel',$('model').value);$('settings').close();addMsg('Pengaturan tersimpan. Sekarang tulis pesanmu, aku siap membantu.');};
 $('clearBtn').onclick=()=>{history=[];localStorage.removeItem('cloudMuseHistory');chat.innerHTML='';$('settings').close();addMsg('Chat sudah dibersihkan. Mau buat apa sekarang?');};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{$('input').value=b.dataset.q;$('form').requestSubmit();});
@@ -137,7 +137,7 @@ $('form').onsubmit=async e=>{
   const loading=addMsg('Sedang berpikir...','ai',false);
   try{
     const provider=localStorage.getItem('cloudMuseProvider')||'gemini';
-    const model=localStorage.getItem('cloudMuseModel')||'gemini-2.5-flash';
+    const model=(localStorage.getItem('cloudMuseModel')||'gemini-3.8-flash').replace('gemini-2.5-flash-lite','gemini-3.5-flash-lite').replace('gemini-2.5-flash','gemini-3.8-flash').replace('gemini-2.5-pro','gemini-3.8-flash');
     const system=agents[currentAgent].prompt+' Jawab dalam bahasa Indonesia santai dan jelas kecuali pengguna meminta bahasa lain. Jangan mengaku sebagai Muse resmi dari Meta.';
     let answer='';
     if(provider==='claude'){
@@ -150,7 +150,7 @@ $('form').onsubmit=async e=>{
       if(!res.ok)throw new Error(data.error?.message||'Claude menolak permintaan.');
       answer=data.content?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';
     }else{
-      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.startsWith('gemini')?model:'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(key)}`,{
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.startsWith('gemini')?model:'gemini-3.8-flash'}:generateContent?key=${encodeURIComponent(key)}`,{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:history.slice(-20)})
       });
