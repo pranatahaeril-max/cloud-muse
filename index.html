@@ -150,13 +150,21 @@ $('form').onsubmit=async e=>{
       if(!res.ok)throw new Error(data.error?.message||'Claude menolak permintaan.');
       answer=data.content?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';
     }else{
-      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.startsWith('gemini')?model:'gemini-3.8-flash'}:generateContent?key=${encodeURIComponent(key)}`,{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:history.slice(-20)})
-      });
-      const data=await res.json();
-      if(!res.ok)throw new Error(data.error?.message||'Gemini menolak permintaan.');
-      answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';
+      const first=model.startsWith('gemini')?model:'gemini-3.8-flash';
+      const models=[...new Set([first,'gemini-3.5-flash-lite','gemini-3.8-flash'])];
+      let lastError=null;
+      for(const m of models){
+        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:history.slice(-20)})
+        });
+        const data=await res.json();
+        if(res.ok){answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';lastError=null;break;}
+        lastError=new Error(data.error?.message||'Gemini menolak permintaan.');
+        if(!/high demand|overloaded|try again/i.test(lastError.message))throw lastError;
+        await new Promise(r=>setTimeout(r,1500));
+      }
+      if(lastError)throw lastError;
     }
     loading.remove();addMsg(answer);
   }catch(err){loading.remove();addMsg('Maaf sayang, belum bisa menjawab: '+err.message+' Periksa API key, saldo/kuota, dan koneksi internetmu.');}
