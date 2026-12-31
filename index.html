@@ -85,14 +85,14 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
 
 <dialog id="settings">
   <h2>Pengaturan Cloud Muse</h2>
-  <p class="note">Masukkan API key Gemini milikmu sendiri. Key hanya disimpan di browser HP ini dan dipakai untuk menghubungi Gemini. Jangan bagikan key ke orang lain.</p>
-  <label for="apiKey">API key Gemini</label>
+  <p class="note">Masukkan API key Gemini atau Claude milikmu sendiri. Key hanya disimpan di browser HP ini. Jangan kirim key lewat chat atau screenshot.</p>
+  <label for="provider">Penyedia AI</label><select id="provider"><option value="gemini">Gemini</option><option value="claude">Claude</option></select><label for="apiKey">API key</label>
   <input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini">
   <label for="model">Model AI</label>
   <select id="model">
     <option value="gemini-2.5-flash">Gemini 2.5 Flash — cepat</option>
     <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite — hemat</option>
-    <option value="gemini-2.5-pro">Gemini 2.5 Pro — pintar</option>
+    <option value="gemini-2.5-pro">Gemini 2.5 Pro — pintar</option><option value="claude-sonnet-4-5">Claude Sonnet 4.5</option><option value="claude-haiku-4-5">Claude Haiku 4.5 — hemat</option>
   </select>
   <div class="row">
     <button class="ghost" id="clearBtn" type="button">Hapus chat</button>
@@ -123,9 +123,9 @@ function addMsg(text,who='ai',save=true){
   return div;
 }
 if(history.length){history.forEach(m=>addMsg(m.parts[0].text,m.role==='user'?'user':'ai',false));}
-else{addMsg('Halo sayang, aku Cloud Muse. Aku bisa bantu buat prompt video, caption, ide Reels, terjemahan, dan cerita drama. Tekan tombol ⚙️ lalu masukkan API key Gemini milikmu supaya aku bisa menjawab.');}
-$('settingsBtn').onclick=()=>{$('apiKey').value=localStorage.getItem('cloudMuseKey')||'';$('model').value=localStorage.getItem('cloudMuseModel')||'gemini-2.5-flash';$('settings').showModal();};
-$('saveBtn').onclick=()=>{localStorage.setItem('cloudMuseKey',$('apiKey').value.trim());localStorage.setItem('cloudMuseModel',$('model').value);$('settings').close();addMsg('Pengaturan tersimpan. Sekarang tulis pesanmu, aku siap membantu.');};
+else{addMsg('Halo sayang, aku Cloud Muse. Aku bisa bantu buat prompt video, caption, ide Reels, terjemahan, dan cerita drama. Tekan tombol ⚙️ lalu masukkan API key Gemini atau Claude milikmu supaya aku bisa menjawab.');}
+$('settingsBtn').onclick=()=>{$('apiKey').value=localStorage.getItem('cloudMuseKey')||'';$('provider').value=localStorage.getItem('cloudMuseProvider')||'gemini';$('model').value=localStorage.getItem('cloudMuseModel')||'gemini-2.5-flash';$('settings').showModal();};
+$('saveBtn').onclick=()=>{localStorage.setItem('cloudMuseKey',$('apiKey').value.trim());localStorage.setItem('cloudMuseProvider',$('provider').value);localStorage.setItem('cloudMuseModel',$('model').value);$('settings').close();addMsg('Pengaturan tersimpan. Sekarang tulis pesanmu, aku siap membantu.');};
 $('clearBtn').onclick=()=>{history=[];localStorage.removeItem('cloudMuseHistory');chat.innerHTML='';$('settings').close();addMsg('Chat sudah dibersihkan. Mau buat apa sekarang?');};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{$('input').value=b.dataset.q;$('form').requestSubmit();});
 $('form').onsubmit=async e=>{
@@ -133,22 +133,33 @@ $('form').onsubmit=async e=>{
   const text=$('input').value.trim();if(!text)return;
   $('input').value='';addMsg(text,'user');
   const key=localStorage.getItem('cloudMuseKey');
-  if(!key){addMsg('API key Gemini belum dimasukkan. Tekan tombol ⚙️ di kanan atas, tempel API key milikmu, lalu simpan.');$('settingsBtn').click();return;}
+  if(!key){addMsg('API key belum dimasukkan. Tekan tombol ⚙️ di kanan atas, pilih Gemini atau Claude, tempel API key milikmu, lalu simpan.');$('settingsBtn').click();return;}
   const loading=addMsg('Sedang berpikir...','ai',false);
   try{
+    const provider=localStorage.getItem('cloudMuseProvider')||'gemini';
     const model=localStorage.getItem('cloudMuseModel')||'gemini-2.5-flash';
-    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        systemInstruction:{parts:[{text:agents[currentAgent].prompt+' Jawab dalam bahasa Indonesia santai dan jelas kecuali pengguna meminta bahasa lain. Jangan mengaku sebagai Muse resmi dari Meta.'}]},
-        contents:history.slice(-20)
-      })
-    });
-    const data=await res.json();
-    if(!res.ok)throw new Error(data.error?.message||'Gemini menolak permintaan.');
-    const answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';
+    const system=agents[currentAgent].prompt+' Jawab dalam bahasa Indonesia santai dan jelas kecuali pengguna meminta bahasa lain. Jangan mengaku sebagai Muse resmi dari Meta.';
+    let answer='';
+    if(provider==='claude'){
+      const res=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:model.startsWith('claude')?model:'claude-sonnet-4-5',max_tokens:2048,system,messages:history.slice(-20).map(m=>({role:m.role==='model'?'assistant':'user',content:m.parts[0].text}))})
+      });
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error?.message||'Claude menolak permintaan.');
+      answer=data.content?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';
+    }else{
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.startsWith('gemini')?model:'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(key)}`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:history.slice(-20)})
+      });
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error?.message||'Gemini menolak permintaan.');
+      answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';
+    }
     loading.remove();addMsg(answer);
-  }catch(err){loading.remove();addMsg('Maaf sayang, belum bisa menjawab: '+err.message+' Periksa API key, kuota Gemini, dan koneksi internetmu.');}
+  }catch(err){loading.remove();addMsg('Maaf sayang, belum bisa menjawab: '+err.message+' Periksa API key, saldo/kuota, dan koneksi internetmu.');}
 };
 document.querySelectorAll('.tabs button').forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
