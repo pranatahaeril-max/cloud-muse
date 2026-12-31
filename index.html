@@ -30,6 +30,12 @@ dialog::backdrop{background:rgba(0,0,0,.65)}label{display:block;font-weight:800;
 input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e;background:#0b1220;color:white;font:inherit}
 .note{color:#9fb2d8;font-size:13px;line-height:1.5}.row{display:flex;gap:9px;justify-content:flex-end;margin-top:18px}
 .primary{background:#ffc94d;color:#2a1600}.ghost{background:#1b2942;color:white}
+#chatPanel{display:flex;flex-direction:column;flex:1;min-height:0}.tabs{display:flex;gap:8px;padding:10px 14px;background:#101827;border-bottom:1px solid #24324d;max-width:820px;width:100%;margin:0 auto}
+.tabs button{flex:1;background:#18263f;color:#dbe7ff;border:1px solid #2a3c5e}.tabs button.active{background:#ffc94d;color:#2a1600}
+.panel{display:none;flex:1;overflow:auto;max-width:820px;width:100%;margin:0 auto;padding:16px 14px}.panel.show{display:block}
+.panel iframe{width:100%;height:100%;min-height:70dvh;border:0;border-radius:18px;background:white}
+.card{background:#18263f;border:1px solid #2a3c5e;border-radius:20px;padding:18px;margin:12px 0}.card a{color:#ffc94d;font-weight:900;text-decoration:none}
+.card p{color:#b8c7e6;line-height:1.55}
 </style>
 </head>
 <body>
@@ -41,6 +47,12 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
   <button class="iconbtn" id="settingsBtn" type="button" aria-label="Pengaturan">⚙️</button>
 </header>
 
+<nav class="tabs">
+  <button type="button" data-panel="chatPanel" class="active">💬 Chat</button>
+  <button type="button" data-panel="toolsPanel">🎬 PromptDrama</button>
+  <button type="button" data-panel="projectsPanel">🚀 Proyek</button>
+</nav>
+<div id="chatPanel">
 <div class="quick" id="agents">
   <button type="button" data-agent="acip">🤖 Acip Robot</button>
   <button type="button" data-agent="prompt">🎬 Prompt Master</button>
@@ -60,6 +72,16 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
   <textarea id="input" rows="1" placeholder="Tulis pesan untuk Cloud Muse..."></textarea>
   <button class="send" type="submit" aria-label="Kirim">➤</button>
 </form>
+</div>
+<section class="panel" id="toolsPanel">
+  <iframe title="PromptDrama" src="https://pranatahaeril-max.github.io/promptdrama/"></iframe>
+</section>
+<section class="panel" id="projectsPanel">
+  <div class="card"><h2>🎬 PromptDrama</h2><p>Aplikasi pembuat prompt drama lengkap dengan sudut kamera dan kualitas iPhone mewah.</p><a href="https://pranatahaeril-max.github.io/promptdrama/" target="_blank" rel="noopener">Buka PromptDrama</a></div>
+  <div class="card"><h2>📰 Kabar Lombok Kita</h2><p>Website sejarah dan kabar Lombok untuk AdSense.</p><a href="https://kabarlombokkita.blogspot.com/" target="_blank" rel="noopener">Buka Kabar Lombok Kita</a></div>
+  <div class="card"><h2>🐙 GitHub Acip Acip</h2><p>Profil dan proyek gratis untuk kreator Indonesia.</p><a href="https://github.com/pranatahaeril-max" target="_blank" rel="noopener">Buka GitHub</a></div>
+  <div class="card"><h2>▶️ Google Play Store</h2><p>Paket PromptDrama sudah siap. Pendaftaran Play Console dan pengujian 12 orang selama 14 hari dilakukan nanti saat siap.</p></div>
+</section>
 
 <dialog id="settings">
   <h2>Pengaturan Cloud Muse</h2>
@@ -128,6 +150,12 @@ $('form').onsubmit=async e=>{
     loading.remove();addMsg(answer);
   }catch(err){loading.remove();addMsg('Maaf sayang, belum bisa menjawab: '+err.message+' Periksa API key, kuota Gemini, dan koneksi internetmu.');}
 };
+document.querySelectorAll('.tabs button').forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  $('chatPanel').style.display=btn.dataset.panel==='chatPanel'?'flex':'none';
+  $('toolsPanel').classList.toggle('show',btn.dataset.panel==='toolsPanel');
+  $('projectsPanel').classList.toggle('show',btn.dataset.panel==='projectsPanel');
+});
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.add('show');});
 $('installBtn').onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').classList.remove('show');};
