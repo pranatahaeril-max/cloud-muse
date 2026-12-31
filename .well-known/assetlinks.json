@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.pranatahaerilmax.cloudmuse",
+        "sha256_cert_fingerprints": ["6B:1E:60:BB:89:89:55:57:D3:6E:44:F8:3C:97:39:E8:D4:D3:04:53:17:9C:F9:8F:4A:B4:64:80:7A:22:CD:AF"]
+      }
+    }]
