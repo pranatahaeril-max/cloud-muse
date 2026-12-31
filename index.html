@@ -271,7 +271,7 @@ $('aiVideoBtn').onclick=async()=>{
       body:JSON.stringify({model:'gemini-omni-1.2-flash',input:prompt,response_format:{type:'video',aspect_ratio:'9:16',duration:$('aiVideoDuration').value,resolution:$('aiVideoResolution').value}})
     });
     const data=await res.json();
-    if(!res.ok)throw new Error(data.error?.message||'Gemini menolak permintaan video.');
+    if(!res.ok)throw new Error(data.error?.message||data.message||JSON.stringify(data).slice(0,300)||'Gemini menolak permintaan video.');
     let video=null;
     for(const step of data.steps||[])for(const c of step.content||[])if(c.type==='video'&&c.data)video=c;
     if(!video)throw new Error('Video tidak ditemukan di jawaban Gemini.');
