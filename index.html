@@ -50,7 +50,7 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
 <nav class="tabs">
   <button type="button" data-panel="chatPanel" class="active">💬 Chat</button>
   <button type="button" data-panel="toolsPanel">🎬 PromptDrama</button>
-  <button type="button" data-panel="videoPanel">🎥 Render Video</button><button type="button" data-panel="projectsPanel">🚀 Proyek</button>
+  <button type="button" data-panel="videoPanel">🎥 Render Video</button><button type="button" data-panel="skillsPanel">🧩 Skill</button><button type="button" data-panel="projectsPanel">🚀 Proyek</button>
 </nav>
 <div id="chatPanel">
 <div class="quick" id="agents">
@@ -96,6 +96,15 @@ input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e
   <video id="aiVideoPreview" controls playsinline style="display:none;width:100%;max-width:360px;border-radius:14px;background:#000"></video>
   <p><a id="aiVideoDownload" style="display:none" download="cloud-muse-ai-video.mp4">⬇️ Download video AI</a></p></div>
 </section>
+<section class="panel" id="skillsPanel">
+<div class="card"><h2>🧩 Skill Terpasang</h2><p>Ketuk skill untuk mengaktifkan atau mematikan. Skill aktif dipakai Cloud Muse saat menjawab chat.</p>
+<p><button type="button" class="skillBtn" data-skill="motion">🎞️ Motion Control</button></p>
+<p>Gerakan video hidup, easing natural, background diam, suara dan subtitle sinkron, QC sebelum kirim.</p>
+<p><button type="button" class="skillBtn" data-skill="reels">🎬 Facebook Reels Video QC</button></p>
+<p>Hook 0-3 detik, durasi Reels, subtitle, caption, cek frame/suara/durasi, tanpa badge.</p>
+<p><button type="button" class="skillBtn" data-skill="external">🔌 External AI Tool Setup</button></p>
+<p>Cek kuota/kredit sebelum generate, satu prompt satu klip, prompt siap salin + artinya, lindungi kredit.</p>
+<p id="skillStatus" class="note"></p></div></section>
 <section class="panel" id="projectsPanel">
   <div class="card"><h2>🎬 PromptDrama</h2><p>Aplikasi pembuat prompt drama lengkap dengan sudut kamera dan kualitas iPhone mewah.</p><a href="https://pranatahaeril-max.github.io/promptdrama/" target="_blank" rel="noopener">Buka PromptDrama</a></div>
   <div class="card"><h2>📰 Kabar Lombok Kita</h2><p>Website sejarah dan kabar Lombok untuk AdSense.</p><a href="https://kabarlombokkita.blogspot.com/" target="_blank" rel="noopener">Buka Kabar Lombok Kita</a></div>
@@ -158,7 +167,7 @@ $('form').onsubmit=async e=>{
   try{
     const provider=localStorage.getItem('cloudMuseProvider')||'gemini';
     const model=(localStorage.getItem('cloudMuseModel')||'gemini-3.8-flash').replace('gemini-2.5-flash-lite','gemini-3.5-flash-lite').replace('gemini-2.5-flash','gemini-3.8-flash').replace('gemini-2.5-pro','gemini-3.8-flash');
-    const system=agents[currentAgent].prompt+' Jawab dalam bahasa Indonesia santai dan jelas kecuali pengguna meminta bahasa lain. Jangan mengaku sebagai Muse resmi dari Meta.';
+    const system=agents[currentAgent].prompt+' '+activeSkills.map(k=>skillTexts[k]).join(' ')+' Jawab dalam bahasa Indonesia santai dan jelas kecuali pengguna meminta bahasa lain. Jangan mengaku sebagai Muse resmi dari Meta.';
     let answer='';
     if(provider==='openrouter'){
       const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
@@ -203,6 +212,7 @@ document.querySelectorAll('.tabs button').forEach(btn=>btn.onclick=()=>{
   $('toolsPanel').classList.toggle('show',btn.dataset.panel==='toolsPanel');
   $('projectsPanel').classList.toggle('show',btn.dataset.panel==='projectsPanel');
   $('videoPanel').classList.toggle('show',btn.dataset.panel==='videoPanel');
+  $('skillsPanel').classList.toggle('show',btn.dataset.panel==='skillsPanel');
 });
 
 $('renderBtn').onclick=async()=>{
@@ -273,6 +283,24 @@ $('aiVideoBtn').onclick=async()=>{
   }catch(err){$('aiVideoStatus').textContent='Belum bisa membuat video: '+err.message;}
   $('aiVideoBtn').disabled=false;
 };
+
+
+const skillTexts={
+motion:'SKILL MOTION CONTROL: Gerakan harus hidup dan natural dengan easing, bukan lurus kaku. Background diam, hanya subjek dan gerakan sekunder yang bergerak. Mata berkedip, mulut mengikuti dialog, suara lengkap sejak awal, subtitle sinkron dengan suara. Reels vertikal 9:16, cek frame awal-tengah-akhir, durasi, resolusi, dan suara sebelum menyatakan selesai. Jujur bahwa animasi kode bukan video AI sejati.',
+reels:'SKILL FACEBOOK REELS VIDEO QC: Rencanakan tema dan cerita dulu. Hook 0-3 detik dengan teks besar, subjek kunci close-up, dan suara. Reels di atas 30 detik kecuali diminta lain. Subtitle 2-4 kata, hanya mulut pembicara yang bergerak, caption dengan pertanyaan komentar. Tanpa badge @acip. Cek frame, suara, sinkron, dan durasi sebelum kirim. Jangan upload tanpa persetujuan dan tujuan jelas.',
+external:'SKILL EXTERNAL AI TOOL SETUP: Jelaskan batas layanan, kuota gratis, dan biaya sebelum login atau generate. Langganan aplikasi tidak sama dengan kuota API. Lindungi kredit, satu prompt untuk satu klip sekitar 10 detik, jangan gabungkan adegan. Prompt siap salin dalam blok kode dan sertakan artinya dalam Bahasa Indonesia. Jangan minta password, kode, atau API key lewat chat/screenshot.'
+};
+let activeSkills=JSON.parse(localStorage.getItem('cloudMuseSkills')||'["motion","reels","external"]');
+function refreshSkills(){
+  document.querySelectorAll('.skillBtn').forEach(b=>{b.textContent=(activeSkills.includes(b.dataset.skill)?'✅ ':'⬜ ')+b.textContent.replace(/^[✅⬜] /,'');});
+  $('skillStatus').textContent='Skill aktif: '+(activeSkills.length?activeSkills.join(', '):'tidak ada');
+  localStorage.setItem('cloudMuseSkills',JSON.stringify(activeSkills));
+}
+document.querySelectorAll('.skillBtn').forEach(b=>b.onclick=()=>{
+  activeSkills=activeSkills.includes(b.dataset.skill)?activeSkills.filter(x=>x!==b.dataset.skill):[...activeSkills,b.dataset.skill];
+  refreshSkills();
+});
+refreshSkills();
 
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.add('show');});
