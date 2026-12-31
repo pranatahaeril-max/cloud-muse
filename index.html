@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cloud Muse — Chat AI</title>
+<meta name="description" content="Cloud Muse, aplikasi chat AI untuk membantu kreator Indonesia.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#101827">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#eef4ff;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:rgba(16,24,39,.96);border-bottom:1px solid #24324d;position:sticky;top:0;z-index:3}
+header img{width:46px;height:46px;border-radius:50%;background:white;object-fit:cover}
+h1{font-size:21px;margin:0}.sub{font-size:12px;color:#9fb2d8;margin-top:2px}.spacer{flex:1}
+button{border:0;border-radius:14px;padding:11px 14px;font-weight:800;cursor:pointer}
+.iconbtn{background:#1b2942;color:white;font-size:18px}.install{display:none;background:#ffc94d;color:#2a1600}.install.show{display:block}
+#chat{flex:1;overflow:auto;padding:18px 14px 24px;max-width:820px;width:100%;margin:0 auto}
+.msg{max-width:88%;padding:13px 15px;border-radius:20px;line-height:1.55;white-space:pre-wrap;margin:10px 0;word-wrap:break-word}
+.ai{background:#18263f;border:1px solid #2a3c5e;border-bottom-left-radius:6px}
+.user{background:linear-gradient(135deg,#ff5c8a,#ff8a3d);color:white;margin-left:auto;border-bottom-right-radius:6px}
+.quick{display:flex;gap:8px;overflow:auto;padding:10px 14px;max-width:820px;width:100%;margin:0 auto}
+.quick button{white-space:nowrap;background:#18263f;color:#dbe7ff;border:1px solid #2a3c5e}
+form{display:flex;gap:9px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#101827;border-top:1px solid #24324d;max-width:820px;width:100%;margin:0 auto}
+textarea{flex:1;resize:none;border:1px solid #2a3c5e;border-radius:18px;background:#0b1220;color:white;padding:14px;font:inherit;max-height:130px}
+.send{background:linear-gradient(135deg,#ff5c8a,#ff8a3d);color:white;font-size:18px}
+dialog{border:1px solid #2a3c5e;border-radius:22px;background:#101827;color:white;width:min(92vw,520px);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.65)}label{display:block;font-weight:800;margin:14px 0 7px}
+input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #2a3c5e;background:#0b1220;color:white;font:inherit}
+.note{color:#9fb2d8;font-size:13px;line-height:1.5}.row{display:flex;gap:9px;justify-content:flex-end;margin-top:18px}
+.primary{background:#ffc94d;color:#2a1600}.ghost{background:#1b2942;color:white}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="Cloud Muse">
+  <div><h1>Cloud Muse</h1><div class="sub">Chat AI teman kreator Indonesia</div></div>
+  <div class="spacer"></div>
+  <button class="install" id="installBtn" type="button">Pasang</button>
+  <button class="iconbtn" id="settingsBtn" type="button" aria-label="Pengaturan">⚙️</button>
+</header>
+
+<main id="chat"></main>
+<div class="quick">
+  <button type="button" data-q="Buatkan prompt video drama suami istri yang lucu, lengkap dengan artinya dan caption.">🎬 Prompt drama</button>
+  <button type="button" data-q="Buatkan caption Facebook untuk video istri menyapu sambil bergoyang dangdut.">✍️ Caption</button>
+  <button type="button" data-q="Berikan 5 ide Reels drama rumah tangga yang berpotensi ramai.">💡 Ide Reels</button>
+  <button type="button" data-q="Terjemahkan kalimat ini ke bahasa Inggris: Sayang, kemari kita berenang bareng.">🌐 Terjemah</button>
+</div>
+<form id="form">
+  <textarea id="input" rows="1" placeholder="Tulis pesan untuk Cloud Muse..."></textarea>
+  <button class="send" type="submit" aria-label="Kirim">➤</button>
+</form>
+
+<dialog id="settings">
+  <h2>Pengaturan Cloud Muse</h2>
+  <p class="note">Masukkan API key Gemini milikmu sendiri. Key hanya disimpan di browser HP ini dan dipakai untuk menghubungi Gemini. Jangan bagikan key ke orang lain.</p>
+  <label for="apiKey">API key Gemini</label>
+  <input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key di sini">
+  <label for="model">Model AI</label>
+  <select id="model">
+    <option value="gemini-2.5-flash">Gemini 2.5 Flash — cepat</option>
+    <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite — hemat</option>
+    <option value="gemini-2.5-pro">Gemini 2.5 Pro — pintar</option>
+  </select>
+  <div class="row">
+    <button class="ghost" id="clearBtn" type="button">Hapus chat</button>
+    <button class="primary" id="saveBtn" type="button">Simpan</button>
+  </div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const chat=$('chat');
+let history=JSON.parse(localStorage.getItem('cloudMuseHistory')||'[]');
+function addMsg(text,who='ai',save=true){
+  const div=document.createElement('div');div.className='msg '+who;div.textContent=text;chat.appendChild(div);
+  chat.scrollTop=chat.scrollHeight;
+  if(save){history.push({role:who==='user'?'user':'model',parts:[{text}]});history=history.slice(-30);localStorage.setItem('cloudMuseHistory',JSON.stringify(history));}
+  return div;
+}
+if(history.length){history.forEach(m=>addMsg(m.parts[0].text,m.role==='user'?'user':'ai',false));}
+else{addMsg('Halo sayang, aku Cloud Muse. Aku bisa bantu buat prompt video, caption, ide Reels, terjemahan, dan cerita drama. Tekan tombol ⚙️ lalu masukkan API key Gemini milikmu supaya aku bisa menjawab.');}
+$('settingsBtn').onclick=()=>{$('apiKey').value=localStorage.getItem('cloudMuseKey')||'';$('model').value=localStorage.getItem('cloudMuseModel')||'gemini-2.5-flash';$('settings').showModal();};
+$('saveBtn').onclick=()=>{localStorage.setItem('cloudMuseKey',$('apiKey').value.trim());localStorage.setItem('cloudMuseModel',$('model').value);$('settings').close();addMsg('Pengaturan tersimpan. Sekarang tulis pesanmu, aku siap membantu.');};
+$('clearBtn').onclick=()=>{history=[];localStorage.removeItem('cloudMuseHistory');chat.innerHTML='';$('settings').close();addMsg('Chat sudah dibersihkan. Mau buat apa sekarang?');};
+document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{$('input').value=b.dataset.q;$('form').requestSubmit();});
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const text=$('input').value.trim();if(!text)return;
+  $('input').value='';addMsg(text,'user');
+  const key=localStorage.getItem('cloudMuseKey');
+  if(!key){addMsg('API key Gemini belum dimasukkan. Tekan tombol ⚙️ di kanan atas, tempel API key milikmu, lalu simpan.');$('settingsBtn').click();return;}
+  const loading=addMsg('Sedang berpikir...','ai',false);
+  try{
+    const model=localStorage.getItem('cloudMuseModel')||'gemini-2.5-flash';
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:'Kamu Cloud Muse, asisten AI ramah untuk kreator Indonesia. Jawab dalam bahasa Indonesia santai dan jelas. Jika diminta prompt video, berikan prompt bahasa Inggris dalam blok yang mudah disalin, artinya, dan caption bila relevan. Satu prompt untuk satu adegan sekitar 10 detik. Jangan mengaku sebagai Muse resmi dari Meta.'}]},
+        contents:history.slice(-20)
+      })
+    });
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error?.message||'Gemini menolak permintaan.');
+    const answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim()||'Maaf, jawabannya kosong. Coba kirim lagi.';
+    loading.remove();addMsg(answer);
+  }catch(err){loading.remove();addMsg('Maaf sayang, belum bisa menjawab: '+err.message+' Periksa API key, kuota Gemini, dan koneksi internetmu.');}
+};
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.add('show');});
+$('installBtn').onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').classList.remove('show');};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+</script>
+</body>
+</html>
